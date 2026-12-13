@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Document Intelligence</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --border: #334155;
+      --accent: #6366f1; --accent-hover: #818cf8;
+      --text: #f1f5f9; --muted: #94a3b8; --success: #22c55e; --error: #ef4444;
+    }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; align-items: center; gap: 1rem; }
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    header span { font-size: 0.75rem; background: var(--accent); padding: 0.2rem 0.6rem; border-radius: 999px; }
+    .container { max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--accent-hover); }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .tab { padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: 0.875rem; transition: all 0.2s; }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+    .tab:hover:not(.active) { border-color: var(--accent); color: var(--text); }
+    .upload-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 2.5rem; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+    .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(99,102,241,0.05); }
+    .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upload-zone p { color: var(--muted); font-size: 0.9rem; }
+    .upload-zone .icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .btn { background: var(--accent); color: white; border: none; padding: 0.6rem 1.5rem; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 500; transition: background 0.2s; width: 100%; margin-top: 1rem; }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .mode-select { width: 100%; margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 0.875rem; }
+    .result-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-top: 1rem; max-height: 400px; overflow-y: auto; }
+    pre { font-size: 0.8rem; white-space: pre-wrap; word-break: break-word; color: var(--text); font-family: 'Courier New', monospace; }
+    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500; }
+    .badge-green { background: rgba(34,197,94,0.15); color: var(--success); }
+    .badge-red { background: rgba(239,68,68,0.15); color: var(--error); }
+    .meta-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; }
+    .health-item { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; }
+    .health-item .label { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .alert { padding: 0.75rem 1rem; border-radius: 8px; margin-top: 0.75rem; font-size: 0.875rem; }
+    .alert-error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+    textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 0.5rem 0.75rem; font-size: 0.875rem; resize: vertical; min-height: 60px; margin-top: 0.5rem; }
+    label { font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Enterprise Document Intelligence</h1>
+    <span>v1.0</span>
+  </header>
+
+  <div class="container">
+    <!-- Health Status -->
+    <div class="card" id="healthCard">
+      <h2>System Status</h2>
+      <div class="health-grid" id="healthGrid">
+        <div style="color:var(--muted);font-size:0.875rem">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('text')">Text Extraction</button>
+      <button class="tab" onclick="switchTab('structured')">Structured JSON Extraction</button>
+    </div>
+
+    <!-- Text Extraction Tab -->
+    <div id="tab-text">
+      <div class="card">
+        <h2>Extract Text from PDF</h2>
+        <div class="upload-zone" id="textZone">
+          <input type="file" id="textFile" accept=".pdf" onchange="onTextFileSelect()" />
+          <div class="icon">📄</div>
+          <p><strong>Drop a PDF here</strong> or click to browse</p>
+          <p id="textFileName" style="margin-top:0.5rem;color:var(--accent-hover)"></p>
+        </div>
+        <button class="btn" onclick="extractText()" id="textBtn" disabled>Extract Text</button>
+        <div id="textResult" style="display:none">
+          <div class="meta-row" id="textMeta"></div>
+          <div class="result-box"><pre id="textOutput"></pre></div>
+        </div>
+        <div id="textError" class="alert alert-error" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- Structured Extraction Tab -->
+    <div id="tab-structured" style="display:none">
+      <div class="card">
+        <h2>Structured JSON Extraction</h2>
+        <div class="upload-zone" id="structZone">
+          <input type="file" id="structFile" accept=".pdf" onchange="onStructFileSelect()" />
+          <div class="icon">🧠</div>
+          <p><strong>Drop a PDF here</strong> or click to browse</p>
+          <p id="structFileName" style="margin-top:0.5rem;color:var(--accent-hover)"></p>
+        </div>
+        <label>Extraction mode</label>
+        <select class="mode-select" id="modeSelect">
+          <option value="auto">Auto (use best available)</option>
+          <option value="anthropic">Anthropic Claude API</option>
+          <option value="bedrock">AWS Bedrock</option>
+          <option value="local">Local (rule-based)</option>
+        </select>
+        <label style="display:block;margin-top:0.75rem">Custom prompt (optional)</label>
+        <textarea id="customPrompt" placeholder="e.g. Extract invoice number, vendor name, total amount, and line items"></textarea>
+        <button class="btn" onclick="extractStructured()" id="structBtn" disabled>Extract Structured Data</button>
+        <div id="structResult" style="display:none">
+          <div class="meta-row" id="structMeta"></div>
+          <div class="result-box"><pre id="structOutput"></pre></div>
+        </div>
+        <div id="structError" class="alert alert-error" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+
+    async function loadHealth() {
+      try {
+        const r = await fetch(`${API}/health`);
+        const d = await r.json();
+        const grid = document.getElementById('healthGrid');
+        const features = { 'PDF Extraction': d.features.pdf_extraction, 'Anthropic AI': d.features.anthropic_ai, 'AWS Bedrock': d.features.aws_bedrock, 'Local Mode': d.features.local_mode };
+        grid.innerHTML = Object.entries(features).map(([k, v]) =>
+          `<div class="health-item"><div class="label">${k}</div><span class="badge ${v ? 'badge-green' : 'badge-red'}">${v ? 'Available' : 'Not configured'}</span></div>`
+        ).join('');
+      } catch { document.getElementById('healthGrid').innerHTML = '<span class="badge badge-red">API offline</span>'; }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', (i === 0) === (tab === 'text')));
+      document.getElementById('tab-text').style.display = tab === 'text' ? '' : 'none';
+      document.getElementById('tab-structured').style.display = tab === 'structured' ? '' : 'none';
+    }
+
+    function onTextFileSelect() {
+      const f = document.getElementById('textFile').files[0];
+      document.getElementById('textFileName').textContent = f ? f.name : '';
+      document.getElementById('textBtn').disabled = !f;
+      document.getElementById('textResult').style.display = 'none';
+      document.getElementById('textError').style.display = 'none';
+    }
+
+    function onStructFileSelect() {
+      const f = document.getElementById('structFile').files[0];
+      document.getElementById('structFileName').textContent = f ? f.name : '';
+      document.getElementById('structBtn').disabled = !f;
+      document.getElementById('structResult').style.display = 'none';
+      document.getElementById('structError').style.display = 'none';
+    }
+
+    async function extractText() {
+      const file = document.getElementById('textFile').files[0];
+      if (!file) return;
+      const btn = document.getElementById('textBtn');
+      btn.innerHTML = '<span class="spinner"></span> Extracting...';
+      btn.disabled = true;
+      document.getElementById('textError').style.display = 'none';
+      try {
+        const fd = new FormData(); fd.append('file', file);
+        const r = await fetch(`${API}/extract/text`, { method: 'POST', body: fd });
+        if (!r.ok) { const e = await r.json(); throw new Error(e.detail || r.statusText); }
+        const d = await r.json();
+        document.getElementById('textMeta').innerHTML = `<span class="badge badge-green">✓ ${d.page_count} page${d.page_count !== 1 ? 's' : ''}</span><span style="color:var(--muted);font-size:0.8rem">${d.filename}</span>`;
+        document.getElementById('textOutput').textContent = d.text || '(No text extracted)';
+        document.getElementById('textResult').style.display = '';
+      } catch (e) {
+        document.getElementById('textError').textContent = e.message;
+        document.getElementById('textError').style.display = '';
+      } finally {
+        btn.innerHTML = 'Extract Text'; btn.disabled = false;
+      }
+    }
+
+    async function extractStructured() {
+      const file = document.getElementById('structFile').files[0];
+      if (!file) return;
+      const btn = document.getElementById('structBtn');
+      btn.innerHTML = '<span class="spinner"></span> Extracting...';
+      btn.disabled = true;
+      document.getElementById('structError').style.display = 'none';
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('mode', document.getElementById('modeSelect').value);
+        const prompt = document.getElementById('customPrompt').value.trim();
+        if (prompt) fd.append('custom_prompt', prompt);
+        const r = await fetch(`${API}/extract/structured`, { method: 'POST', body: fd });
+        if (!r.ok) { const e = await r.json(); throw new Error(e.detail || r.statusText); }
+        const d = await r.json();
+        document.getElementById('structMeta').innerHTML = `<span class="badge badge-green">✓ Extracted</span><span class="badge" style="background:rgba(99,102,241,0.15);color:var(--accent-hover)">${d.model_used}</span><span style="color:var(--muted);font-size:0.8rem">${d.filename}</span>`;
+        document.getElementById('structOutput').textContent = JSON.stringify(d.extracted_data, null, 2);
+        document.getElementById('structResult').style.display = '';
+      } catch (e) {
+        document.getElementById('structError').textContent = e.message;
+        document.getElementById('structError').style.display = '';
+      } finally {
+        btn.innerHTML = 'Extract Structured Data'; btn.disabled = false;
+      }
+    }
+
+    // Drag and drop
+    ['textZone', 'structZone'].forEach(id => {
+      const zone = document.getElementById(id);
+      zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+      zone.addEventListener('drop', e => {
+        e.preventDefault(); zone.classList.remove('drag');
+        const input = zone.querySelector('input');
+        const dt = new DataTransfer(); dt.items.add(e.dataTransfer.files[0]);
+        input.files = dt.files; input.dispatchEvent(new Event('change'));
+      });
+    });
+
+    loadHealth();
+  </script>
+</body>
+</html>
