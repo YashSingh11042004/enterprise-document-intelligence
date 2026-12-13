@@ -1,6 +1,4 @@
-# GitHub Linguist overrides — keep HTML out of language stats so Python/Rust/JS dominate
-frontend/index.html linguist-detectable=false
-frontend/*.html     linguist-detectable=false
-
-# Mark generated/vendor paths
-*.lock  linguist-generated=true
+# Exclude HTML templates from GitHub language stats — use linguist-vendored
+# which is supported by all versions of GitHub Linguist
+*.html linguist-vendored=true
+*.lock linguist-generated=true
