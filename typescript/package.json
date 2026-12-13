@@ -1,0 +1,23 @@
+{
+  "name": "@enterprise/document-intelligence-client",
+  "version": "1.0.0",
+  "description": "TypeScript SDK for Enterprise Document Intelligence API",
+  "type": "module",
+  "main": "dist/client.js",
+  "types": "dist/client.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/client.js",
+      "types": "./dist/client.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "keywords": ["pdf", "document", "extraction", "ai", "enterprise"],
+  "license": "MIT"
+}
