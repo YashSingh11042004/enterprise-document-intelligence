@@ -75,3 +75,19 @@ pytest -q tests
 
 ## License
 [MIT](LICENSE)
+
+## Extended modules
+The following standalone, offline-testable packages extend the service. They are covered by tests in `tests/` and are not yet wired into the FastAPI routes.
+
+| Package | Purpose |
+|---|---|
+| `backend/classification` | TF-IDF features, multinomial Naive Bayes document-type classifier with keyword fallback |
+| `backend/normalization` | Date, money (Indian and Western grouping, Decimal), number-word, unit and name normalization |
+| `backend/validation` | Field checks (Luhn, IBAN mod-97, GSTIN, PAN, IFSC, PIN, phone, email) and cross-field invoice rules |
+| `backend/schema_registry` | Canonical document schemas (invoice, receipt, contract, bank statement, resume, PO, ID) and alias mapper |
+| `backend/redaction` | PII detectors with checksums (Aadhaar Verhoeff, card Luhn, IBAN, PAN), stable-token redaction, policies |
+| `backend/jobs` | Durable SQLite job queue with leases, retries, dead-lettering and a worker |
+| `backend/exports` | CSV (injection-safe), JSONL, Markdown and HTML reports, and checksummed zip bundles |
+| `backend/analytics` | Group-by aggregations with Decimal, anomaly detection, trends and dashboard payloads |
+
+Run them with: `python -m pytest -q tests/test_classification.py tests/test_normalization.py tests/test_validation.py tests/test_schema_registry.py tests/test_redaction.py tests/test_jobs.py tests/test_exports.py tests/test_analytics.py`
